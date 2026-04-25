@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Zustand · Editor tutorial</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Prism.js (tema oscuro personalizable) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :root {
+            --z-carbon: #2B2B2B;
+            --z-mustard: #F9C74F;
+            --z-terracotta: #E76F51;
+            --z-denim: #457B9D;
+            --z-beige: #D4A373;
+            --z-softpink: #F4A6A6;
+            --z-text-light: #ffffff;
+            --z-text-muted: #cbd5e1;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --safe-margin: clamp(20px, 6vw, 64px);
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--z-carbon);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+
+        .cinema-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+
+        .horizontal-track {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            height: 100%;
+            will-change: transform;
+            cursor: grab;
+        }
+        .horizontal-track:active {
+            cursor: grabbing;
+        }
+
+        .slide {
+            flex: 0 0 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 var(--safe-margin);
+            position: relative;
+            overflow: hidden;
+            background-color: var(--z-carbon);
+            background-image: radial-gradient(circle at 15% 30%, rgba(69, 123, 157, 0.06) 1.5px, transparent 1.5px);
+            background-size: 28px 28px;
+            border-right: 1px solid rgba(249, 199, 79, 0.12);
+        }
+
+        .slide:first-child::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('logo.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: clamp(220px, 45vw, 460px);
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-abstract {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .shape-blur-1 {
+            top: -10%;
+            right: -5%;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, var(--z-denim) 0%, transparent 70%);
+            filter: blur(65px);
+            opacity: 0.2;
+            border-radius: 50%;
+        }
+        .shape-blur-2 {
+            bottom: -8%;
+            left: -5%;
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, var(--z-terracotta) 0%, transparent 70%);
+            filter: blur(75px);
+            opacity: 0.15;
+            border-radius: 50%;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 620px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .animate-content {
+            opacity: 0;
+            will-change: transform, opacity, filter;
+        }
+
+        .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            font-weight: 600;
+            color: var(--z-text-muted);
+        }
+        .badge {
+            background: rgba(231, 111, 81, 0.2);
+            color: var(--z-mustard);
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid rgba(249, 199, 79, 0.5);
+            display: inline-block;
+            width: fit-content;
+            letter-spacing: 1px;
+            backdrop-filter: blur(2px);
+        }
+
+        h1 {
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            color: var(--z-text-light);
+        }
+        .slide:first-child h1 {
+            font-size: clamp(2.5rem, 9vw, 4.5rem);
+        }
+        .slide:not(:first-child) h1 {
+            font-size: clamp(1.8rem, 6.5vw, 2.8rem);
+            background: linear-gradient(135deg, #ffffff, var(--z-softpink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .gradient-zustand {
+            background: linear-gradient(135deg, var(--z-denim), #8bbeda, var(--z-mustard));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .highlight-terracotta {
+            color: var(--z-terracotta);
+            border-bottom: 3px solid var(--z-terracotta);
+            display: inline-block;
+        }
+
+        p {
+            font-size: clamp(0.85rem, 3.6vw, 1rem);
+            line-height: 1.45;
+            color: var(--z-text-muted);
+        }
+
+        .decor-line {
+            width: 70px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--z-mustard), var(--z-terracotta));
+            margin: 4px 0 0;
+            border-radius: 4px;
+        }
+
+        /* ========= EDITOR MODERNO ========= */
+        .editor-window {
+            border-radius: 18px;
+            overflow: hidden;
+            background: #0E111A;
+            border: 1px solid rgba(69, 123, 157, 0.6);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.02);
+            transition: all 0.2s ease;
+        }
+
+        /* Barra superior estilo macOS */
+        .editor-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: #13161F;
+            border-bottom: 1px solid #252A3A;
+        }
+        .editor-dots {
+            display: flex;
+            gap: 8px;
+        }
+        .editor-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transition: 0.1s;
+        }
+        .dot-red { background: #FF5F56; }
+        .dot-yellow { background: #FFBD2E; }
+        .dot-green { background: #27C93F; }
+        .editor-title {
+            font-size: 0.7rem;
+            font-family: var(--font-code);
+            color: #8E9AAF;
+            margin-left: auto;
+            letter-spacing: 0.3px;
+            background: #1E2332;
+            padding: 4px 10px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+        }
+        .editor-title i {
+            margin-right: 6px;
+            font-size: 0.65rem;
+            color: var(--z-denim);
+        }
+        .editor-content {
+            padding: 18px 16px;
+            overflow-x: auto;
+            background: #0E111A;
+        }
+        .editor-content pre {
+            margin: 0;
+            background: transparent !important;
+            font-family: var(--font-code);
+            font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #e2e8f0;
+        }
+        .editor-content code {
+            font-family: var(--font-code);
+            font-size: clamp(0.68rem, 3.2vw, 0.78rem);
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: transparent;
+        }
+        /* Personalización de Prism para que combine con el editor */
+        .editor-content code[class*="language-"] {
+            text-shadow: none;
+        }
+        /* scroll bonito solo si es necesario */
+        .editor-content::-webkit-scrollbar {
+            height: 3px;
+            background: #1E2332;
+        }
+        .editor-content::-webkit-scrollbar-thumb {
+            background: var(--z-denim);
+            border-radius: 20px;
+        }
+
+        /* cursor parpadeante inspirado en terminal (efecto sutil) */
+        .editor-window:hover .editor-content::after {
+            content: "|";
+            position: relative;
+            display: inline-block;
+            animation: blink 1s step-end infinite;
+            color: var(--z-mustard);
+            margin-left: 2px;
+            font-weight: 300;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .icon-list {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 2px;
+            color: var(--z-mustard);
+            font-size: clamp(0.75rem, 3vw, 0.85rem);
+        }
+        .icon-list i {
+            font-size: 1rem;
+            width: 26px;
+            color: var(--z-denim);
+        }
+
+        @media (max-height: 600px) {
+            .content-wrapper {
+                gap: 12px;
+            }
+        }
+        @media (max-width: 550px) {
+            .editor-content {
+                padding: 12px;
+            }
+            .editor-header {
+                padding: 8px 12px;
+            }
+        }
+        body, .cinema-container, .horizontal-track, .slide {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+<div class="cinema-container">
+    <div class="horizontal-track" id="horizontalTrack">
+        
+        <!-- SLIDE 0: PORTADA (enfoque tutorial) -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper animate-content">
+                <span class="label">Tutorial RÁPIDO</span>
+                <div class="badge">REACT</div>
+                <h1>
+                    <span class="gradient-zustand">Zustand</span><br>
+                    <span class="highlight-terracotta">en 5 pasos</span>
+                </h1>
+                <div class="decor-line"></div>
+                <p>
+                    Aprende a manejar estado global en React sin dolor.<br>
+                    Sencillo, directo y sin código repetitivo.
+                </p>
+            </div>
+        </section>
+
+        <!-- SLIDE 1: INSTALACIÓN -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fa-brands fa-npm" style="margin-right: 6px;"></i> paso 1</div>
+                <h1 class="animate-content">Instalación</h1>
+                <div class="editor-window animate-content">
+                    <div class="editor-header">
+                        <div class="editor-dots">
+                            <div class="editor-dot dot-red"></div>
+                            <div class="editor-dot dot-yellow"></div>
+                            <div class="editor-dot dot-green"></div>
+                        </div>
+                        <div class="editor-title"><i class="fa-regular fa-terminal"></i> terminal</div>
+                    </div>
+                    <div class="editor-content">
+                        <pre><code class="language-bash">npm install zustand</code></pre>
+                    </div>
+                </div>
+                <p class="animate-content"><i class="fa-regular fa-circle-check" style="color: #F9C74F; margin-right: 8px;"></i>Sin dependencias extra, solo 3kB.</p>
+                <div class="icon-list animate-content">
+                    <i class="fa-solid fa-box"></i> <span>Importar desde 'zustand'</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 2: CREAR STORE -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fa-solid fa-database"></i> paso 2</div>
+                <h1 class="animate-content">Crear store</h1>
+                <div class="editor-window animate-content">
+                    <div class="editor-header">
+                        <div class="editor-dots">
+                            <div class="editor-dot dot-red"></div>
+                            <div class="editor-dot dot-yellow"></div>
+                            <div class="editor-dot dot-green"></div>
+                        </div>
+                        <div class="editor-title"><i class="fa-regular fa-file-code"></i> store.js</div>
+                    </div>
+                    <div class="editor-content">
+                        <pre><code class="language-jsx">import { create } from 'zustand'
+
+const useStore = create((set) => ({
+  count: 0,
+  increment: () => set((state) => ({ count: state.count + 1 })),
+}))</code></pre>
+                    </div>
+                </div>
+                <p class="animate-content"><i class="fa-regular fa-lightbulb" style="color: #E76F51;"></i> Estado + acciones en un solo lugar.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: CONSUMIR -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fa-solid fa-code"></i> paso 3</div>
+                <h1 class="animate-content">Consumir</h1>
+                <div class="editor-window animate-content">
+                    <div class="editor-header">
+                        <div class="editor-dots">
+                            <div class="editor-dot dot-red"></div>
+                            <div class="editor-dot dot-yellow"></div>
+                            <div class="editor-dot dot-green"></div>
+                        </div>
+                        <div class="editor-title"><i class="fa-regular fa-file-code"></i> Counter.jsx</div>
+                    </div>
+                    <div class="editor-content">
+                        <pre><code class="language-jsx">function Counter() {
+  const count = useStore((state) => state.count)
+  const increment = useStore((state) => state.increment)
+
+  return &lt;button onClick={increment}&gt; {count} &lt;/button&gt;
+}</code></pre>
+                    </div>
+                </div>
+                <p class="animate-content"><i class="fa-regular fa-gem"></i> Solo se actualiza cuando cambia <strong>count</strong>.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: PERSISTENCIA -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fa-solid fa-floppy-disk"></i> paso 4</div>
+                <h1 class="animate-content">Persistir datos</h1>
+                <div class="editor-window animate-content">
+                    <div class="editor-header">
+                        <div class="editor-dots">
+                            <div class="editor-dot dot-red"></div>
+                            <div class="editor-dot dot-yellow"></div>
+                            <div class="editor-dot dot-green"></div>
+                        </div>
+                        <div class="editor-title"><i class="fa-regular fa-floppy-disk"></i> persist.js</div>
+                    </div>
+                    <div class="editor-content">
+                        <pre><code class="language-jsx">import { persist } from 'zustand/middleware'
+
+const useStore = create(
+  persist(
+    (set) => ({ theme: 'dark', toggle: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })) }),
+    { name: 'theme-storage' }
+  )
+)</code></pre>
+                    </div>
+                </div>
+                <p class="animate-content"><i class="fa-regular fa-clock"></i> Guarda el estado en localStorage.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: TYPESCRIPT -->
+        <section class="slide">
+            <div class="bg-abstract shape-blur-1"></div>
+            <div class="bg-abstract shape-blur-2"></div>
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fa-brands fa-typescript"></i> paso extra</div>
+                <h1 class="animate-content">TypeScript</h1>
+                <div class="editor-window animate-content">
+                    <div class="editor-header">
+                        <div class="editor-dots">
+                            <div class="editor-dot dot-red"></div>
+                            <div class="editor-dot dot-yellow"></div>
+                            <div class="editor-dot dot-green"></div>
+                        </div>
+                        <div class="editor-title"><i class="fa-brands fa-typescript"></i> store.ts</div>
+                    </div>
+                    <div class="editor-content">
+                        <pre><code class="language-ts">interface Store {
+  bears: number
+  increase: () => void
+}
+
+const useStore = create&lt;Store&gt;()((set) => ({
+  bears: 0,
+  increase: () => set((state) => ({ bears: state.bears + 1 })),
+}))</code></pre>
+                    </div>
+                </div>
+                <p class="animate-content"><i class="fa-regular fa-thumbs-up"></i> Autocompletado y seguridad total.</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    (function() {
+        if (typeof gsap === 'undefined') return;
+
+        const track = document.getElementById('horizontalTrack');
+        const slides = Array.from(document.querySelectorAll('.slide'));
+        const totalSlides = slides.length;
+        let currentIndex = 0;
+        let slideWidth = window.innerWidth;
+        
+        let isDragging = false;
+        let startX = 0;
+        let currentTranslate = 0;
+        let startTransform = 0;
+        
+        const slideAnimated = new Array(totalSlides).fill(false);
+        
+        function updateDimensions() {
+            slideWidth = window.innerWidth;
+            track.style.width = `${totalSlides * slideWidth}px`;
+            const newX = -currentIndex * slideWidth;
+            gsap.set(track, { x: newX });
+            currentTranslate = newX;
+        }
+        
+        function animateSlideContent(index) {
+            if (slideAnimated[index]) return;
+            const slide = slides[index];
+            const elements = slide.querySelectorAll('.animate-content');
+            if (elements.length === 0) return;
+            
+            const effects = [
+                { fromProps: { x: -40, opacity: 0, filter: "blur(5px)" }, toProps: { x: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { x: 40, opacity: 0, filter: "blur(5px)" }, toProps: { x: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { y: -35, opacity: 0, filter: "blur(4px)" }, toProps: { y: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { y: 35, opacity: 0, filter: "blur(4px)" }, toProps: { y: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { scale: 0.9, opacity: 0, filter: "blur(4px)" }, toProps: { scale: 1, opacity: 1, filter: "blur(0px)" } }
+            ];
+            const effect = effects[Math.floor(Math.random() * effects.length)];
+            
+            gsap.killTweensOf(elements);
+            gsap.set(elements, effect.fromProps);
+            gsap.to(elements, {
+                ...effect.toProps,
+                duration: 0.6,
+                stagger: 0.07,
+                ease: "back.out(0.45)",
+                overwrite: true,
+                onComplete: () => {
+                    if (typeof Prism !== 'undefined') Prism.highlightAll();
+                }
+            });
+            slideAnimated[index] = true;
+        }
+        
+        function snapToIndex(index, animate = true) {
+            index = Math.min(Math.max(index, 0), totalSlides - 1);
+            if (index === currentIndex) return;
+            const targetX = -index * slideWidth;
+            currentIndex = index;
+            if (animate) {
+                gsap.to(track, {
+                    x: targetX,
+                    duration: 0.45,
+                    ease: "power2.out",
+                    onUpdate: () => { currentTranslate = targetX; },
+                    onComplete: () => {
+                        animateSlideContent(currentIndex);
+                        if (typeof Prism !== 'undefined') Prism.highlightAll();
+                    }
+                });
+            } else {
+                gsap.set(track, { x: targetX });
+                currentTranslate = targetX;
+                animateSlideContent(currentIndex);
+                if (typeof Prism !== 'undefined') Prism.highlightAll();
+            }
+        }
+        
+        function getNearestIndex() {
+            const currentX = -currentTranslate;
+            const index = Math.round(currentX / slideWidth);
+            return Math.min(Math.max(index, 0), totalSlides - 1);
+        }
+        
+        function onDragStart(e) {
+            e.preventDefault();
+            isDragging = true;
+            startX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX;
+            startTransform = currentTranslate;
+            track.style.cursor = 'grabbing';
+        }
+        
+        function onDragMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const currentX = e.type === 'mousemove' ? e.clientX : e.touches[0].clientX;
+            const delta = currentX - startX;
+            let newTranslate = startTransform + delta;
+            const maxTranslate = 0;
+            const minTranslate = -(totalSlides - 1) * slideWidth;
+            newTranslate = Math.min(maxTranslate, Math.max(minTranslate, newTranslate));
+            gsap.set(track, { x: newTranslate });
+            currentTranslate = newTranslate;
+        }
+        
+        function onDragEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            track.style.cursor = 'grab';
+            const nearest = getNearestIndex();
+            snapToIndex(nearest, true);
+        }
+        
+        function initDragEvents() {
+            track.addEventListener('mousedown', onDragStart);
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('mouseup', onDragEnd);
+            track.addEventListener('touchstart', onDragStart, { passive: false });
+            window.addEventListener('touchmove', onDragMove, { passive: false });
+            window.addEventListener('touchend', onDragEnd);
+        }
+        
+        let resizeTimeout;
+        function onResize() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                updateDimensions();
+                snapToIndex(currentIndex, false);
+                if (typeof Prism !== 'undefined') Prism.highlightAll();
+            }, 100);
+        }
+        
+        function init() {
+            updateDimensions();
+            initDragEvents();
+            animateSlideContent(0);
+            if (typeof Prism !== 'undefined') Prism.highlightAll();
+            window.addEventListener('resize', onResize);
+        }
+        
+        window.addEventListener('load', init);
+    })();
+</script>
+</body>
+</html>
